@@ -42,7 +42,7 @@ cookies — is sent only to the MoonHunt desktop app running on the same machine
 > **Note:** the zip already contains the built extension — the Build section
 > below is only for developers who want to build from source.
 
-### Chromium (Chrome / Edge)
+### Chromium (Chrome / Brave)
 
 1. Download the **Chromium zip** from the latest [release]. If you use Chrome,
    you can drag it straight into `chrome://extensions` and skip steps 2–3.
@@ -51,6 +51,18 @@ cookies — is sent only to the MoonHunt desktop app running on the same machine
 3. Click **Load unpacked** and select the extracted folder (the one containing
    `manifest.json`).
 4. Open the extension's options and enable **Intercept Downloads**.
+
+### Microsoft Edge
+
+1. Download the **Edge zip** from the latest [release].
+2. Extract it and open `edge://extensions`, then enable **Developer mode**
+   (left sidebar).
+3. Click **Load unpacked** and select the extracted folder (the one containing
+   `manifest.json`).
+4. Open the extension's options and enable **Intercept Downloads**.
+
+To publish on the Edge Add-ons store, upload the Edge zip at
+[Microsoft Partner Center][edge-partner].
 
 ### Firefox
 
@@ -78,6 +90,7 @@ It installs like any regular add-on and updates automatically.
 
 [release]: https://github.com/2sulraw/moonhunt-extension/releases
 [amo]: https://addons.mozilla.org/en-US/firefox/addon/moonhunt-download-manager/
+[edge-partner]: https://partner.microsoft.com/dashboard/microsoftedge
 
 ## Build (developers)
 
@@ -85,9 +98,11 @@ It installs like any regular add-on and updates automatically.
 pnpm install
 
 pnpm build            # Chromium  → .output/chromium-mv3/
+pnpm build:edge       # Edge      → .output/edge-mv3/
 pnpm build:firefox    # Firefox   → .output/firefox-mv3/
 
 pnpm zip              # package a Chromium .zip
+pnpm zip:edge         # package an Edge .zip
 pnpm zip:firefox      # package a Firefox .zip
 ```
 

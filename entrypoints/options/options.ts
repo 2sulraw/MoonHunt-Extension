@@ -4,25 +4,30 @@ import { EXTENSION_LOCALES, applyExtensionLocale, applyExtensionLocaleOnly, getE
 const $ = (id: string) => document.getElementById(id)!
 
 // ─── Theme ─────────────────────────────────────────────
-const THEMES: Record<string, { accent: string; bodyClass: string }> = {
-  dark: { accent: '', bodyClass: '' },
-  light: { accent: '#ff9f43', bodyClass: 'light' },
-  'linear-dark': { accent: '#5e6ad2', bodyClass: 'linear-dark' },
+const THEMES: Record<string, { accent: string; bodyClass: string; swatch: string; labelKey: string }> = {
+  dark: { accent: '', bodyClass: '', swatch: 'linear-gradient(135deg, #4fc3f7, #2ab7ff)', labelKey: 'Dark' },
+  light: { accent: '#ff9f43', bodyClass: 'light', swatch: 'linear-gradient(135deg, #ff9f43, #f368e0)', labelKey: 'Light' },
+  'linear-dark': { accent: '#5e6ad2', bodyClass: 'linear-dark', swatch: 'linear-gradient(135deg, #5e6ad2, #8593f0)', labelKey: 'Linear' },
 }
+const DEFAULT_THEME = THEMES.dark!
 
 let currentTheme = 'dark'
 let stagedLanguage = getExtensionLocale()
 
 function applyTheme(name: string) {
   currentTheme = name
-  const theme = THEMES[name] ?? { accent: '', bodyClass: '' }
+  const theme = THEMES[name] ?? DEFAULT_THEME
   document.body.className = ''
   if (theme.bodyClass) document.body.classList.add(theme.bodyClass)
   if (theme.accent) document.body.style.setProperty('--accent', theme.accent)
   else document.body.style.removeProperty('--accent')
-  document.querySelectorAll('.theme-card').forEach((c) => c.classList.remove('active'))
-  const id = name === 'dark' ? 'themeDark' : name === 'light' ? 'themeLight' : 'themeLinear'
-  $(id)?.classList.add('active')
+  const btn = $('themeBtn')
+  if (btn) btn.style.background = theme.swatch
+  document.querySelectorAll('.theme-option').forEach((o) => {
+    const active = (o as HTMLElement).dataset.theme === name
+    o.classList.toggle('active', active)
+    o.setAttribute('aria-checked', String(active))
+  })
 }
 
 function showStatus(msg: string, type: 'success' | 'error') {
@@ -32,38 +37,89 @@ function showStatus(msg: string, type: 'success' | 'error') {
   setTimeout(() => { el.className = 'status' }, 4000)
 }
 
-function buildLanguageCards() {
-  const container = $('languageCards')
-  if (!container) return
-  container.innerHTML = ''
-  const current = getExtensionLocale()
+function langShort(code: string): string {
+  return EXTENSION_LOCALES.find((l) => l.code === code)?.short ?? 'EN'
+}
+
+function updateLangButton() {
+  const label = $('langBtnLabel')
+  if (label) label.textContent = langShort(stagedLanguage)
+}
+
+function setLangMenu(open: boolean) {
+  const menu = $('langMenu')
+  const btn = $('langBtn')
+  if (!menu || !btn) return
+  menu.classList.toggle('open', open)
+  btn.setAttribute('aria-expanded', String(open))
+}
+
+function setThemeMenu(open: boolean) {
+  const menu = $('themeMenu')
+  const btn = $('themeBtn')
+  if (!menu || !btn) return
+  menu.classList.toggle('open', open)
+  btn.setAttribute('aria-expanded', String(open))
+}
+
+function buildThemeMenu() {
+  const menu = $('themeMenu')
+  if (!menu) return
+  menu.innerHTML = ''
+  for (const [code, theme] of Object.entries(THEMES)) {
+    const option = document.createElement('button')
+    option.type = 'button'
+    option.className = `theme-option${currentTheme === code ? ' active' : ''}`
+    option.dataset.theme = code
+    option.setAttribute('role', 'menuitemradio')
+    option.setAttribute('aria-checked', String(currentTheme === code))
+    option.title = t(theme.labelKey)
+    option.setAttribute('aria-label', t(theme.labelKey))
+    option.style.background = theme.swatch
+    const check = document.createElement('i')
+    check.className = 'material-icons'
+    check.textContent = 'check'
+    option.append(check)
+    option.addEventListener('click', () => {
+      applyTheme(code)
+      setThemeMenu(false)
+    })
+    menu.appendChild(option)
+  }
+}
+
+function buildLanguageMenu() {
+  const menu = $('langMenu')
+  if (!menu) return
+  menu.innerHTML = ''
   for (const loc of EXTENSION_LOCALES) {
-    const btn = document.createElement('button')
-    btn.type = 'button'
-    btn.className = `language-card${current === loc.code ? ' active' : ''}`
-    btn.dataset.locale = loc.code
-    btn.setAttribute('aria-pressed', String(current === loc.code))
+    const option = document.createElement('button')
+    option.type = 'button'
+    option.className = `lang-option${stagedLanguage === loc.code ? ' active' : ''}`
+    option.dataset.locale = loc.code
+    option.setAttribute('role', 'menuitemradio')
+    option.setAttribute('aria-checked', String(stagedLanguage === loc.code))
+    option.title = loc.label
+    option.setAttribute('aria-label', loc.label)
     const img = document.createElement('img')
-    img.className = 'language-flag'
+    img.className = 'lang-flag'
     img.src = loc.flag
     img.alt = ''
-    const name = document.createElement('span')
-    name.className = 'language-name'
-    name.textContent = loc.label
     const check = document.createElement('i')
-    check.className = 'material-icons language-check'
-    check.textContent = 'check_circle'
-    btn.appendChild(img)
-    btn.appendChild(name)
-    btn.appendChild(check)
-    btn.addEventListener('click', () => {
+    check.className = 'material-icons'
+    check.textContent = 'check'
+    option.append(img, check)
+    option.addEventListener('click', () => {
       stagedLanguage = loc.code
-      document.querySelectorAll('.language-card').forEach((c) => {
-        c.classList.toggle('active', c === btn)
-        c.setAttribute('aria-pressed', String(c === btn))
+      menu.querySelectorAll('.lang-option').forEach((c) => {
+        const active = c === option
+        c.classList.toggle('active', active)
+        c.setAttribute('aria-checked', String(active))
       })
+      updateLangButton()
+      setLangMenu(false)
     })
-    container.appendChild(btn)
+    menu.appendChild(option)
   }
 }
 
@@ -71,12 +127,11 @@ function buildLanguageCards() {
 function load() {
   chrome.storage.sync.get({
     host: '127.0.0.1', port: 6802,
-    interceptDownloads: true, cookieSharingEnabled: false,
+    cookieSharingEnabled: false,
     extensionAuthToken: '',
   }, (items: Record<string, unknown>) => {
     ;($('host') as HTMLInputElement).value = String(items.host ?? '127.0.0.1')
     ;($('port') as HTMLInputElement).value = String(items.port ?? 6802)
-    ;($('toggleIntercept') as HTMLDivElement).classList.toggle('active', !!items.interceptDownloads)
     ;($('toggleCookies') as HTMLDivElement).classList.toggle('active', !!items.cookieSharingEnabled)
     ;($('authToken') as HTMLInputElement).value = String(items.extensionAuthToken ?? '')
     ;($('authToken') as HTMLInputElement).type = 'password'
@@ -88,7 +143,6 @@ function save() {
   chrome.storage.sync.set({
     host: ($('host') as HTMLInputElement).value || '127.0.0.1',
     port: parseInt(($('port') as HTMLInputElement).value) || 6802,
-    interceptDownloads: $('toggleIntercept').classList.contains('active'),
     cookieSharingEnabled: $('toggleCookies').classList.contains('active'),
     extensionAuthToken: ($('authToken') as HTMLInputElement).value.trim(),
     theme: currentTheme,
@@ -103,7 +157,13 @@ function updateConnectionBadge() {
   const badge = $('connBadge')
   // Reflect the SAVED config, not uncommitted input edits, so nothing changes
   // until Save Changes is pressed.
-  chrome.storage.sync.get({ host: '127.0.0.1', port: 6802, extensionAuthToken: '' }, (items) => {
+  chrome.storage.sync.get({ host: '127.0.0.1', port: 6802, extensionAuthToken: '', interceptDownloads: true }, (items) => {
+    // Interception off means the extension is idle: never claim "Connected".
+    if (items.interceptDownloads === false) {
+      badge.textContent = '● ' + t('Disabled')
+      badge.className = 'badge'
+      return
+    }
     const host = typeof items.host === 'string' && items.host ? items.host : '127.0.0.1'
     const port = Number(items.port) || 6802
     const token = typeof items.extensionAuthToken === 'string' ? items.extensionAuthToken.trim() : ''
@@ -113,9 +173,9 @@ function updateConnectionBadge() {
   })
 }
 
-// Live app open/closed checker — a dedicated card distinct from the top badge.
+// Live app open/closed indicator shown as an icon beside the connection badge.
 // A fetch to a closed port can hang (no response, slow reject), which would
-// leave the card stuck on its previous state. AbortController forces a fast,
+// leave the icon stuck on its previous state. AbortController forces a fast,
 // deterministic "closed" verdict.
 function pingWithTimeout(url: string, headers: Record<string, string>, ms: number): Promise<Response> {
   const controller = new AbortController()
@@ -124,9 +184,9 @@ function pingWithTimeout(url: string, headers: Record<string, string>, ms: numbe
 }
 
 function updateAppStatus() {
-  const card = $('#appStatusCard') as HTMLElement
-  const text = $('#appStatusText') as HTMLElement
-  if (!card) return
+  const icon = $('appStatusIcon')
+  if (!icon) return
+  const glyph = icon.querySelector('.material-icons')
   chrome.storage.sync.get({ host: '127.0.0.1', port: 6802, extensionAuthToken: '' }, (items) => {
     const host = typeof items.host === 'string' && items.host ? items.host : '127.0.0.1'
     const port = Number(items.port) || 6802
@@ -137,17 +197,20 @@ function updateAppStatus() {
     pingWithTimeout(`http://${host}:${port}/api/ping`, headers, 1500)
       .then((r) => {
         if (r.status === 401) {
-          card.className = 'app-status-card unauthorized'
-          text.textContent = t('Unauthorized') + ' — ' + t('check your token')
+          icon.className = 'app-status-icon unauthorized'
+          icon.title = t('Unauthorized') + ' — ' + t('check your token')
+          if (glyph) glyph.textContent = 'lock'
           return
         }
         if (!r.ok) throw new Error()
-        card.className = 'app-status-card open'
-        text.textContent = '● ' + t('Connected') + ' — ' + t('MoonHunt is running')
+        icon.className = 'app-status-icon open'
+        icon.title = t('MoonHunt is running')
+        if (glyph) glyph.textContent = 'desktop_windows'
       })
       .catch(() => {
-        card.className = 'app-status-card closed'
-        text.textContent = '● ' + t('MoonHunt is closed')
+        icon.className = 'app-status-icon closed'
+        icon.title = t('MoonHunt is closed')
+        if (glyph) glyph.textContent = 'desktop_access_disabled'
       })
   })
 }
@@ -186,10 +249,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadExtensionLocale()
   applyExtensionLocale()
   stagedLanguage = getExtensionLocale()
-  buildLanguageCards()
+  buildLanguageMenu()
+  updateLangButton()
   load()
 
   $('connBadge').textContent = '● ' + t('Checking…')
+  $('connBadge').className = 'badge'
   try {
     updateConnectionBadge()
     setInterval(updateConnectionBadge, 3000)
@@ -198,6 +263,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   } catch (err) {
     // Surface init failures instead of silently hanging on "Checking…".
     $('connBadge').textContent = '● ERROR: ' + (err instanceof Error ? err.message : String(err))
+    $('connBadge').className = 'badge disconnected'
     console.error('[MoonHunt] status init failed:', err)
   }
   // Hard fallback: if the first ping somehow never settles, never leave the
@@ -218,22 +284,34 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (event.target === aboutModal) aboutModal.classList.remove('open')
   })
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') aboutModal?.classList.remove('open')
+    if (event.key === 'Escape') {
+      aboutModal?.classList.remove('open')
+      setLangMenu(false)
+      setThemeMenu(false)
+    }
+  })
+
+  $('langBtn')?.addEventListener('click', (event) => {
+    event.stopPropagation()
+    setThemeMenu(false)
+    setLangMenu(!$('langMenu').classList.contains('open'))
+  })
+  $('themeBtn')?.addEventListener('click', (event) => {
+    event.stopPropagation()
+    setLangMenu(false)
+    setThemeMenu(!$('themeMenu').classList.contains('open'))
+  })
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element | null
+    if (!target?.closest('.lang-menu-wrap')) setLangMenu(false)
+    if (!target?.closest('.theme-menu-wrap')) setThemeMenu(false)
   })
 
   // Theme
+  buildThemeMenu()
   chrome.storage.sync.get({ theme: 'dark' }, (items: Record<string, unknown>) => applyTheme(String(items.theme ?? 'dark')))
-  document.querySelectorAll('.theme-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      const theme = (card as HTMLElement).dataset.theme
-      if (theme) applyTheme(theme)
-    })
-  })
 
   // Toggles only update the UI — nothing persists until Save Changes is pressed.
-  document.getElementById('toggleIntercept')?.addEventListener('click', () => {
-    $('toggleIntercept').classList.toggle('active')
-  })
   document.getElementById('toggleCookies')?.addEventListener('click', () => {
     $('toggleCookies').classList.toggle('active')
   })
@@ -256,10 +334,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   const testBtn = $('testBtn')
   if (testBtn) {
     let testing = false
+    const testIcon = testBtn.querySelector('.material-icons')
+    const setTesting = (on: boolean) => {
+      testing = on
+      testBtn.classList.toggle('testing', on)
+      testBtn.setAttribute('aria-busy', String(on))
+      if (testIcon) testIcon.textContent = on ? 'sync' : 'wifi'
+    }
     testBtn.addEventListener('click', async () => {
       if (testing) return
-      testing = true
-      testBtn.innerHTML = '<i class="material-icons">wifi</i> ' + t('Testing…')
+      setTesting(true)
       const host = ($('host') as HTMLInputElement).value || '127.0.0.1'
       const httpPort = parseInt(($('port') as HTMLInputElement).value) || 6802
       const token = ($('authToken') as HTMLInputElement).value.trim()
@@ -274,8 +358,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       } catch (e) {
         showStatus(`${t('Connection failed')}: ${e}`, 'error')
       } finally {
-        testing = false
-        testBtn.innerHTML = '<i class="material-icons">wifi</i> ' + t('Test Connection')
+        setTesting(false)
       }
     })
   }

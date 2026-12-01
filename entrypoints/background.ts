@@ -20,6 +20,7 @@ import {
 } from '../lib/request-context'
 import { buildProtocolUrl, openProtocolTab, wakeAndWaitForApi } from '../lib/desktop'
 import { discoverBridgePort, DEFAULT_EXTENSION_PORT } from '../lib/bridge-port'
+import { recordSentDownload } from '../lib/sent-downloads'
 
 export default defineBackground(() => {
   // ─── Default settings ─────────────────────────────────
@@ -125,14 +126,21 @@ export default defineBackground(() => {
       } catch { return false }
     }
 
+    // Remember the handoff so the popup can list (and control) it later.
+    const attemptAndRecord = async (): Promise<boolean> => {
+      const ok = await attempt()
+      if (ok) void recordSentDownload(url, filename)
+      return ok
+    }
+
     // Cancelled browser downloads must still reach MoonHunt, so retry briefly
     // on connection failures (e.g. the desktop app is still starting).
-    if (await attempt()) return true
+    if (await attemptAndRecord()) return true
     // The app may be running on a different extension port now — refresh the
     // discovered port before retrying so a port change self-heals.
     await refreshBridgePort('post-failure', httpPort)
     await new Promise((resolve) => setTimeout(resolve, 400))
-    return attempt()
+    return attemptAndRecord()
   }
 
   const FORBIDDEN_MESSAGE_HEADERS = new Set([

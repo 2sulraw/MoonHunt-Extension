@@ -81,7 +81,26 @@
       font-weight: 900;
       src: url('/fonts/Vazirmatn-Black.woff2') format('woff2');
     }
+    @font-face {
+      font-family: 'Material Icons';
+      font-style: normal;
+      font-weight: 400;
+      src: url('/fonts/material-icons.woff2') format('woff2');
+    }
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    .material-icons {
+      font-family: 'Material Icons';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 14px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      white-space: nowrap;
+      direction: ltr;
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: 'liga';
+    }
     body {
       width: 360px;
       --bg-primary: #0a0e1a;
@@ -118,11 +137,7 @@
     /* Persian/Arabic sentences are RTL. Auto-detect each string's direction so
        an embedded Latin word ("YouTube") stays in place instead of jumping to
        the end — the page layout itself stays LTR. */
-    .toggle-label,
-    .toggle-sublabel,
-    .stat-label,
-    .footer,
-    .titlebar h1 {
+    .titlebar h1 .title-text {
       unicode-bidi: plaintext;
       text-align: left;
     }
@@ -163,11 +178,19 @@
       gap: 8px;
     }
     .titlebar h1 {
-      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14px;
       font-weight: 700;
       letter-spacing: -0.3px;
-      flex: 1;
+      margin-right: auto;
+      padding: 2px 10px 3px;
+      border-radius: 20px;
+      white-space: nowrap;
       color: var(--text);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
     }
     .badge {
       font-size: 10px;
@@ -175,146 +198,249 @@
       padding: 3px 8px;
       border-radius: 20px;
       background: var(--bg-card);
+      border: 1px solid transparent;
       color: var(--text-muted);
     }
-    .badge.connected { background: #34c759; color: #fff; }
-    .badge.rejected { background: #ef5350; color: #fff; }
-    .badge.disconnected { color: var(--text-dim); }
+    .badge.connected {
+      background: rgba(52,199,89,0.14);
+      border-color: rgba(52,199,89,0.55);
+      color: #34c759;
+    }
+    .badge.rejected {
+      background: rgba(255,176,32,0.14);
+      border-color: rgba(255,176,32,0.55);
+      color: #ffb020;
+    }
+    .badge.disconnected {
+      background: rgba(239,83,80,0.14);
+      border-color: rgba(239,83,80,0.55);
+      color: #ef5350;
+    }
 
     .body-content { padding: 0 16px 16px; }
 
     .stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 6px;
-      margin-bottom: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
-    .stat-card {
-      background: var(--bg-card);
-      border-radius: 10px;
-      padding: 10px 6px;
-      text-align: center;
-      border: 1px solid var(--border);
+    .stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
     }
-    .stat-value { font-size: 18px; font-weight: 700; color: var(--text); }
-    .stat-label {
+    .stat .material-icons {
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    /* Downloads the extension sent to the app — live progress + controls. */
+    .dl-section { margin-bottom: 8px; }
+    .dl-head {
       font-size: 9px; font-weight: 700;
       text-transform: uppercase; letter-spacing: 0.5px;
-      color: var(--text-muted); margin-top: 2px;
+      color: var(--text-muted); margin-bottom: 6px;
     }
-
-    .toggle-row {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 14px;
+    .dl-empty {
+      font-size: 11px; color: var(--text-dim);
+      text-align: center; padding: 12px;
       background: var(--bg-card);
+      border: 1px dashed var(--border-strong);
       border-radius: 10px;
-      border: 1px solid var(--border);
-      margin-bottom: 6px;
-      cursor: pointer;
-      transition: background 0.15s;
     }
-    .toggle-row:hover { background: var(--hover-bg); }
-    .toggle-label { font-size: 13px; font-weight: 600; color: var(--text); }
-    .toggle-sublabel { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
-
-    .toggle-track {
-      width: 42px; height: 24px;
-      border-radius: 12px;
-      background: var(--bg-primary);
-      position: relative;
-      transition: background 0.2s;
+    .dl-empty[hidden] { display: none; }
+    .dl-list {
+      display: flex; flex-direction: column; gap: 6px;
+      max-height: 360px; overflow-y: auto;
+      scrollbar-width: thin;
+      padding-right: 2px;
+    }
+    .dl-list:empty { display: none; }
+    .dl-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px 8px 4px;
+    }
+    .dl-top {
+      display: flex; align-items: center;
+      gap: 6px;
+    }
+    .dl-name {
+      font-size: 11.5px; font-weight: 600; color: var(--text);
+      flex: 1; min-width: 0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .dl-status {
+      font-size: 9px; font-weight: 700; color: var(--text-muted);
       flex-shrink: 0;
     }
-    .toggle-track .thumb {
-      position: absolute; top: 2px; left: 2px;
-      width: 20px; height: 20px;
-      border-radius: 50%;
-      background: var(--text);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
-      transition: transform 0.2s;
+    .dl-item[data-status='active'] .dl-status { color: var(--accent); }
+    .dl-item[data-status='complete'] .dl-status { color: #34c759; }
+    .dl-item[data-status='error'] .dl-status { color: #ef5350; }
+    .dl-bar {
+      height: 3px; border-radius: 2px;
+      background: var(--bg-primary);
+      margin-top: 3px; overflow: hidden;
     }
-    .toggle-track.on { background: var(--accent); }
-    .toggle-track.on .thumb { transform: translateX(18px); }
-
-    .actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin: 8px 0 12px;
-    }
-    .actions .btn {
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      text-align: center;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-      color: var(--text);
-    }
-    .actions .btn:active { transform: scale(0.96); }
-    .actions .btn-primary {
+    .dl-fill {
+      height: 100%; width: 0; border-radius: 2px;
       background: var(--accent);
+      transition: width 0.4s ease;
+    }
+    .dl-item[data-status='paused'] .dl-fill { background: #f0ad4e; }
+    .dl-item[data-status='complete'] .dl-fill { background: #34c759; }
+    .dl-item[data-status='error'] .dl-fill { background: #ef5350; }
+    .dl-controls { display: flex; gap: 3px; flex-shrink: 0; }
+    .dl-btn {
+      width: 20px; height: 16px;
+      display: grid; place-items: center;
+      padding: 0; border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-primary);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .dl-btn .material-icons { font-size: 12px; }
+    .dl-btn:hover { border-color: rgba(var(--accent-rgb), 0.5); color: var(--accent); }
+    .dl-btn.danger:hover { border-color: rgba(239, 83, 80, 0.6); color: #ef5350; }
+    .dl-btn:disabled { opacity: 0.4; pointer-events: none; }
+
+    /* Intercept master switch: a single button in the title bar.
+       ON  = accent-filled dot.
+       OFF = flat dim dot. */
+    .glow-btn {
+      position: relative;
+      width: 26px; height: 26px;
+      flex-shrink: 0;
+      display: grid; place-items: center;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--bg-card);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: color .18s, background .18s, border-color .18s, transform .12s;
+    }
+    .glow-btn .material-icons { font-size: 16px; }
+    .glow-btn:hover { color: var(--text); border-color: rgba(var(--accent-rgb), 0.5); }
+    .glow-btn:active { transform: scale(0.94); }
+    .glow-btn:focus-visible { outline: 2px solid rgba(var(--accent-rgb), 0.7); outline-offset: 2px; }
+    .glow-btn::after {
+      content: '';
+      position: absolute;
+      right: -3px; bottom: -3px;
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      box-shadow: 0 0 0 2px var(--bg-primary);
+      transition: background .18s;
+    }
+    .glow-btn.on {
       color: #fff;
       border-color: transparent;
+      background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #a855f7));
     }
-    .actions .btn-primary:active { background: color-mix(in srgb, var(--accent) 80%, #000); }
-    .actions .btn.disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      pointer-events: none;
-    }
+    .glow-btn.on::after { background: #34c759; }
 
-    .footer {
-      text-align: center;
-      padding: 12px;
-      font-size: 10px;
-      color: var(--text-dim);
-      border-top: 1px solid var(--border);
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 20px 0 10px;
     }
-    .footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .speed-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0;
+      padding: 5px 11px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: gap .3s ease;
+    }
+    .speed-pill.active { gap: 5px; }
+    .speed-pill #statSpeed {
+      max-width: 0;
+      opacity: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: max-width .3s ease, opacity .22s ease;
+    }
+    .speed-pill.active #statSpeed {
+      max-width: 90px;
+      opacity: 1;
+    }
+    .speed-pill .material-icons {
+      font-size: 13px;
+      color: var(--text-dim);
+      transform: translateY(-1px);
+    }
+    .icon-btn {
+      --btn-color: var(--accent);
+      width: 38px; height: 38px;
+      display: grid; place-items: center;
+      padding: 0;
+      border-radius: 50%;
+      border: 1.5px solid var(--btn-color);
+      background: color-mix(in srgb, var(--btn-color) 14%, transparent);
+      color: var(--btn-color);
+      cursor: pointer;
+      transition: background .15s, transform .1s, opacity .15s;
+    }
+    .icon-btn .material-icons { font-size: 18px; }
+    .icon-btn:hover {
+      background: color-mix(in srgb, var(--btn-color) 24%, transparent);
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn:focus-visible { outline: 2px solid var(--btn-color); outline-offset: 2px; }
+    .icon-btn.disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+    .icon-btn.open { --btn-color: #4fc3f7; }
+    .icon-btn.settings { --btn-color: #a78bfa; }
+    .icon-btn.clear { --btn-color: #f87171; }
   </style>
 </head>
 <body>
   <div class="titlebar">
-    <h1>MoonHunt</h1>
+    <button type="button" class="glow-btn on" id="interceptBtn"
+            data-i18n-title="Intercept Downloads" aria-label="Intercept Downloads"
+            aria-pressed="true"><i class="material-icons">power_settings_new</i></button>
+    <h1>
+      <span class="title-text">MoonHunt</span>
+      <span class="stats">
+        <span class="stat" data-i18n-title="Active" title="Active"><i class="material-icons">downloading</i><span id="statActive">-</span></span>
+        <span class="stat" data-i18n-title="Paused" title="Paused"><i class="material-icons">pause_circle</i><span id="statPaused">-</span></span>
+        <span class="stat" data-i18n-title="Done" title="Done"><i class="material-icons">check_circle</i><span id="statCompleted">-</span></span>
+      </span>
+    </h1>
     <span class="badge" id="connBadge">● Checking…</span>
   </div>
 
   <div class="body-content">
-    <div class="stats">
-      <div class="stat-card">
-        <div class="stat-value" id="statActive">-</div>
-        <div class="stat-label" data-i18n="Active">Active</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-value" id="statSpeed">-</div>
-        <div class="stat-label" data-i18n="Speed">Speed</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-value" id="statCompleted">-</div>
-        <div class="stat-label" data-i18n="Done">Done</div>
-      </div>
-    </div>
-
-    <div class="toggle-row" id="toggleIntercept">
-      <div>
-        <div class="toggle-label" data-i18n="Intercept Downloads">Intercept Downloads</div>
-        <div class="toggle-sublabel" id="toggleState" data-i18n="Enabled">Enabled</div>
-      </div>
-      <div class="toggle-track on" id="interceptTrack"><div class="thumb"></div></div>
+    <div class="dl-section">
+      <div class="dl-head" data-i18n="Downloads">Downloads</div>
+      <div class="dl-empty" id="dlEmpty" data-i18n="No downloads yet">No downloads yet</div>
+      <div class="dl-list" id="dlList"></div>
     </div>
 
     <div class="actions">
-      <div class="btn" id="openBtn" data-i18n="Open MoonHunt">Open MoonHunt</div>
-      <div class="btn btn-primary" id="settingsBtn" data-i18n="Settings">Settings</div>
+      <button type="button" class="icon-btn open" id="openBtn"
+              data-i18n-title="Open MoonHunt" aria-label="Open MoonHunt"><i class="material-icons">open_in_new</i></button>
+      <button type="button" class="icon-btn settings" id="settingsBtn"
+              data-i18n-title="Settings" aria-label="Settings"><i class="material-icons">settings</i></button>
+      <button type="button" class="icon-btn clear" id="clearBtn"
+              data-i18n-title="Clear history" aria-label="Clear history"><i class="material-icons">delete_sweep</i></button>
     </div>
-  </div>
-
-  <div class="footer">
-    <a href="#" id="optionsLink" data-i18n="Extension Settings">Extension Settings</a>
+    <div class="speed-pill" id="speedPill" data-i18n-title="Speed" title="Speed"><i class="material-icons">speed</i><span id="statSpeed">-</span></div>
   </div>
 
   <script type="module" src="./popup.ts"></script>
